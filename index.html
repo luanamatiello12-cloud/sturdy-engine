@@ -1,0 +1,516 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Formatador ABNT</title>
+  <link href="https://fonts.googleapis.com/css2?family=Lora:wght@400;500;600&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/docx/7.8.2/docx.umd.min.js"></script>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #F7F5F0;
+      --surface: #FFFFFF;
+      --surface2: #F0EDE6;
+      --text: #1A1814;
+      --text2: #6B6760;
+      --text3: #9E9B96;
+      --accent: #2C4A3E;
+      --accent-light: #E8F0ED;
+      --accent-text: #1A2E27;
+      --border: rgba(0,0,0,0.08);
+      --border2: rgba(0,0,0,0.14);
+      --success: #2C7A4B;
+      --success-bg: #EAF5EE;
+      --warn-bg: #FEF9EC;
+      --warn: #92670A;
+      --radius: 10px;
+      --radius-lg: 16px;
+    }
+
+    html { font-size: 16px; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'DM Sans', sans-serif;
+      min-height: 100vh;
+      padding: 0;
+    }
+
+    /* Header */
+    header {
+      background: var(--accent);
+      padding: 2rem 2.5rem 1.75rem;
+      position: relative;
+      overflow: hidden;
+    }
+    header::before {
+      content: '';
+      position: absolute;
+      top: -40px; right: -60px;
+      width: 220px; height: 220px;
+      border-radius: 50%;
+      border: 1px solid rgba(255,255,255,0.07);
+    }
+    header::after {
+      content: '';
+      position: absolute;
+      bottom: -80px; right: 40px;
+      width: 300px; height: 300px;
+      border-radius: 50%;
+      border: 1px solid rgba(255,255,255,0.05);
+    }
+    .header-inner { max-width: 1000px; margin: 0 auto; position: relative; z-index: 1; }
+    .header-label {
+      font-size: 11px;
+      font-weight: 500;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: rgba(255,255,255,0.5);
+      margin-bottom: 8px;
+    }
+    header h1 {
+      font-family: 'Lora', serif;
+      font-size: 28px;
+      font-weight: 600;
+      color: #fff;
+      line-height: 1.2;
+    }
+    header p {
+      font-size: 14px;
+      color: rgba(255,255,255,0.6);
+      margin-top: 6px;
+      font-weight: 300;
+    }
+
+    /* Main */
+    main {
+      max-width: 1000px;
+      margin: 0 auto;
+      padding: 2rem 2.5rem 4rem;
+    }
+
+    /* Type selector */
+    .type-selector {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-bottom: 1.5rem;
+    }
+    .type-btn {
+      padding: 6px 16px;
+      font-size: 13px;
+      font-family: 'DM Sans', sans-serif;
+      font-weight: 400;
+      border: 1px solid var(--border2);
+      border-radius: 999px;
+      background: var(--surface);
+      color: var(--text2);
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .type-btn:hover { border-color: var(--accent); color: var(--accent); }
+    .type-btn.active {
+      background: var(--accent);
+      color: #fff;
+      border-color: var(--accent);
+    }
+
+    /* Editor grid */
+    .editor-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1rem;
+      margin-bottom: 1rem;
+    }
+    @media (max-width: 680px) { .editor-grid { grid-template-columns: 1fr; } }
+
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+    }
+    .panel-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--border);
+      background: var(--surface2);
+    }
+    .panel-head span {
+      font-size: 12px;
+      font-weight: 500;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--text3);
+    }
+    .badge {
+      font-size: 11px;
+      font-weight: 500;
+      padding: 3px 10px;
+      border-radius: 999px;
+    }
+    .badge-ok { background: var(--success-bg); color: var(--success); }
+    .badge-loading { background: var(--warn-bg); color: var(--warn); }
+
+    textarea {
+      width: 100%;
+      height: 300px;
+      padding: 16px;
+      font-family: 'DM Sans', sans-serif;
+      font-size: 14px;
+      line-height: 1.75;
+      color: var(--text);
+      background: var(--surface);
+      border: none;
+      resize: vertical;
+      outline: none;
+    }
+    textarea::placeholder { color: var(--text3); }
+
+    .output-area {
+      width: 100%;
+      min-height: 300px;
+      padding: 16px;
+      font-family: 'DM Sans', sans-serif;
+      font-size: 14px;
+      line-height: 1.75;
+      color: var(--text);
+      white-space: pre-wrap;
+      overflow-y: auto;
+      max-height: 500px;
+    }
+    .output-placeholder { color: var(--text3); font-style: italic; }
+
+    /* Actions */
+    .actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 1.5rem;
+    }
+    .btn {
+      padding: 9px 20px;
+      font-size: 14px;
+      font-family: 'DM Sans', sans-serif;
+      font-weight: 500;
+      border-radius: var(--radius);
+      border: 1px solid var(--border2);
+      background: var(--surface);
+      color: var(--text);
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .btn:hover { background: var(--surface2); }
+    .btn:active { transform: scale(0.98); }
+    .btn-main {
+      background: var(--accent);
+      color: #fff;
+      border-color: var(--accent);
+    }
+    .btn-main:hover { background: #223D33; border-color: #223D33; }
+
+    /* Rules */
+    .rules-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 1.25rem 1.5rem;
+    }
+    .rules-title {
+      font-size: 11px;
+      font-weight: 500;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--text3);
+      margin-bottom: 12px;
+    }
+    .rules-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+      gap: 8px;
+    }
+    .rule-item {
+      display: flex;
+      gap: 8px;
+      align-items: flex-start;
+      background: var(--surface2);
+      border-radius: var(--radius);
+      padding: 8px 12px;
+      font-size: 13px;
+      color: var(--text2);
+      line-height: 1.5;
+    }
+    .rule-dot {
+      width: 5px; height: 5px;
+      border-radius: 50%;
+      background: var(--accent);
+      margin-top: 6px;
+      flex-shrink: 0;
+    }
+
+    /* Footer */
+    footer {
+      text-align: center;
+      padding: 1.5rem;
+      font-size: 12px;
+      color: var(--text3);
+    }
+
+    /* Animations */
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+    .fade-in { animation: fadeIn 0.3s ease forwards; }
+
+    /* Loading dots */
+    .dots::after {
+      content: '';
+      animation: dots 1.2s steps(4, end) infinite;
+    }
+    @keyframes dots {
+      0%   { content: ''; }
+      25%  { content: '.'; }
+      50%  { content: '..'; }
+      75%  { content: '...'; }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="header-inner">
+    <div class="header-label">Ferramenta acadêmica</div>
+    <h1>Formatador ABNT</h1>
+    <p>Cole seu texto, escolha o tipo e receba formatado com IA nas normas ABNT</p>
+  </div>
+</header>
+
+<main>
+  <div class="type-selector" id="typeSelector">
+    <button class="type-btn active" data-type="geral">Texto geral</button>
+    <button class="type-btn" data-type="citacao">Citação</button>
+    <button class="type-btn" data-type="referencia">Referência bibliográfica</button>
+    <button class="type-btn" data-type="resumo">Resumo / Abstract</button>
+    <button class="type-btn" data-type="introducao">Introdução</button>
+  </div>
+
+  <div class="editor-grid">
+    <div class="panel">
+      <div class="panel-head"><span>Texto original</span></div>
+      <textarea id="inputText" placeholder="Cole aqui o texto que deseja formatar nas normas ABNT..."></textarea>
+    </div>
+    <div class="panel">
+      <div class="panel-head">
+        <span>Texto formatado</span>
+        <span id="badge" class="badge" style="display:none;"></span>
+      </div>
+      <div class="output-area" id="outputArea">
+        <span class="output-placeholder">O resultado aparecerá aqui após a formatação...</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="actions">
+    <button class="btn btn-main" onclick="formatText()">Formatar com IA</button>
+    <button class="btn" onclick="copyResult()">Copiar resultado</button>
+    <button class="btn" onclick="downloadDocx()">Baixar Word (.docx)</button>
+    <button class="btn" onclick="clearAll()">Limpar</button>
+  </div>
+
+  <div class="rules-card">
+    <div class="rules-title">Regras ABNT aplicadas automaticamente</div>
+    <div class="rules-grid" id="rulesGrid"></div>
+  </div>
+</main>
+
+<footer>Formatador ABNT com IA &mdash; gratuito e sem cadastro</footer>
+
+<script>
+const RULES = {
+  geral: [
+    'Fonte Times New Roman 12pt ou Arial 12pt',
+    'Espaçamento entre linhas 1,5',
+    'Margens: sup/esq 3cm, inf/dir 2cm',
+    'Parágrafo com recuo de 1,25cm',
+    'Texto justificado',
+    'Numeração de páginas canto superior direito'
+  ],
+  citacao: [
+    'Citação curta (até 3 linhas): aspas duplas no texto',
+    'Citação longa (+ de 3 linhas): recuo 4cm, fonte 10pt',
+    'Indicação: (SOBRENOME, ano, p. X)',
+    'Espaçamento simples para citações longas',
+    'Supressões indicadas com [...]',
+    'Interpolações e acréscimos entre [ ]'
+  ],
+  referencia: [
+    'Autor: SOBRENOME, Nome',
+    'Título em negrito ou itálico',
+    'Local, editora e ano de publicação',
+    'Lista em ordem alfabética',
+    'Alinhamento à esquerda',
+    'Espaçamento simples, linha dupla entre itens'
+  ],
+  resumo: [
+    'Título RESUMO centralizado em maiúsculo',
+    'Texto em bloco único sem parágrafo',
+    'De 150 a 500 palavras',
+    'Sem citações bibliográficas',
+    'Palavras-chave logo abaixo (3 a 6)',
+    'Espaçamento simples'
+  ],
+  introducao: [
+    'Título INTRODUÇÃO centralizado em maiúsculo',
+    'Apresentação do tema e justificativa',
+    'Objetivos gerais e específicos',
+    'Metodologia brevemente descrita',
+    'Estrutura do trabalho ao final',
+    'Espaçamento 1,5 entre linhas'
+  ]
+};
+
+const TYPE_LABELS = {
+  geral: 'texto acadêmico geral',
+  citacao: 'citações no corpo do texto',
+  referencia: 'lista de referências bibliográficas',
+  resumo: 'resumo/abstract acadêmico',
+  introducao: 'introdução de trabalho acadêmico'
+};
+
+let currentType = 'geral';
+let lastResult = '';
+
+function renderRules() {
+  const grid = document.getElementById('rulesGrid');
+  grid.innerHTML = RULES[currentType].map(r =>
+    `<div class="rule-item fade-in"><div class="rule-dot"></div><span>${r}</span></div>`
+  ).join('');
+}
+
+document.getElementById('typeSelector').addEventListener('click', e => {
+  const btn = e.target.closest('.type-btn');
+  if (!btn) return;
+  document.querySelectorAll('.type-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  currentType = btn.dataset.type;
+  renderRules();
+});
+
+async function formatText() {
+  const text = document.getElementById('inputText').value.trim();
+  if (!text) { alert('Cole um texto antes de formatar.'); return; }
+
+  const badge = document.getElementById('badge');
+  const output = document.getElementById('outputArea');
+
+  badge.style.display = 'inline-block';
+  badge.className = 'badge badge-loading dots';
+  badge.textContent = 'Formatando';
+  output.innerHTML = '<span class="output-placeholder dots">Aplicando normas ABNT</span>';
+
+  const prompt = `Você é um especialista em normas ABNT (Associação Brasileira de Normas Técnicas). Formate o texto abaixo seguindo rigorosamente as normas ABNT para: ${TYPE_LABELS[currentType]}.
+
+REGRAS OBRIGATÓRIAS:
+${RULES[currentType].map((r,i) => `${i+1}. ${r}`).join('\n')}
+
+INSTRUÇÕES:
+- Mantenha o conteúdo original intacto, apenas formate e ajuste a estrutura
+- Corrija pontuação, capitalização e estrutura conforme ABNT
+- Para referências: cada referência em linha separada, ordem alfabética, formato SOBRENOME, Nome. Título. Local: Editora, Ano.
+- Para citações longas: indique [CITAÇÃO LONGA — recuo 4cm, fonte 10pt:] antes do trecho
+- Para citações curtas: aspas duplas + (SOBRENOME, ano, p. X)
+- Retorne APENAS o texto formatado, sem comentários ou explicações
+
+TEXTO:
+${text}`;
+
+  try {
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-20250514',
+        max_tokens: 1000,
+        messages: [{ role: 'user', content: prompt }]
+      })
+    });
+    const data = await res.json();
+    const result = (data.content || []).map(b => b.text || '').join('');
+    if (!result) throw new Error('Resposta vazia');
+    lastResult = result;
+    output.className = 'output-area fade-in';
+    output.textContent = result;
+    badge.className = 'badge badge-ok';
+    badge.textContent = 'Formatado';
+  } catch (err) {
+    output.innerHTML = '<span style="color:#c0392b;">Erro ao conectar com a IA. Verifique sua conexão e tente novamente.</span>';
+    badge.style.display = 'none';
+  }
+}
+
+function copyResult() {
+  if (!lastResult) { alert('Nenhum texto formatado para copiar.'); return; }
+  navigator.clipboard.writeText(lastResult).then(() => {
+    const btn = event.target;
+    const orig = btn.textContent;
+    btn.textContent = 'Copiado!';
+    setTimeout(() => btn.textContent = orig, 1800);
+  });
+}
+
+async function downloadDocx() {
+  if (!lastResult) { alert('Formate um texto primeiro.'); return; }
+  const btn = event.target;
+  btn.textContent = 'Gerando...';
+  try {
+    const { Document, Paragraph, TextRun, Packer, AlignmentType, convertMillimetersToTwip } = docx;
+    const lines = lastResult.split('\n').filter(l => l.trim());
+    const children = lines.map(line =>
+      new Paragraph({
+        children: [new TextRun({ text: line, size: 24, font: 'Times New Roman' })],
+        spacing: { line: 360, after: 0 },
+        alignment: AlignmentType.JUSTIFIED,
+        indent: { firstLine: convertMillimetersToTwip(12.5) }
+      })
+    );
+    const doc = new Document({
+      sections: [{
+        properties: {
+          page: {
+            margin: {
+              top: convertMillimetersToTwip(30),
+              bottom: convertMillimetersToTwip(20),
+              left: convertMillimetersToTwip(30),
+              right: convertMillimetersToTwip(20)
+            }
+          }
+        },
+        children
+      }]
+    });
+    const blob = await Packer.toBlob(doc);
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = 'texto-abnt.docx'; a.click();
+    URL.revokeObjectURL(url);
+    btn.textContent = 'Baixar Word (.docx)';
+  } catch (e) {
+    alert('Erro ao gerar o arquivo. Tente novamente.');
+    btn.textContent = 'Baixar Word (.docx)';
+  }
+}
+
+function clearAll() {
+  document.getElementById('inputText').value = '';
+  document.getElementById('outputArea').innerHTML = '<span class="output-placeholder">O resultado aparecerá aqui após a formatação...</span>';
+  document.getElementById('badge').style.display = 'none';
+  lastResult = '';
+}
+
+renderRules();
+</script>
+</body>
+</html>
